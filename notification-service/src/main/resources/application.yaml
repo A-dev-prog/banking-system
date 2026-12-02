@@ -1,0 +1,71 @@
+
+spring:
+  application:
+    name: notification-service
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  keycloak:
+    token-uri: http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token
+    client-id: notification-service
+    client-secret: ${NOTIFICATION_CLIENT_SECRET}
+
+
+  security:
+    oauth2:
+      client:
+        registration:
+          notification-service:
+            provider: keycloak
+            client-id: ${spring.keycloak.client-id}
+            client-secret: ${spring.keycloak.client-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${spring.keycloak.token-uri}
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notification-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: "*"
+            use:
+              type:
+                headers: false
+            value:
+              default:
+                type: java.util.HashMap
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+account:
+  service:
+    url: http://localhost:8081
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
