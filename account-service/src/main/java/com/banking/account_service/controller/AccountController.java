@@ -2,13 +2,14 @@ package com.banking.account_service.controller;
 
 import com.banking.account_service.dtos.AccountResponse;
 import com.banking.account_service.dtos.CreateAccountRequest;
-import com.banking.account_service.repository.AccountRepository;
 import com.banking.account_service.service.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -81,9 +82,11 @@ public class AccountController {
         return ResponseEntity.ok("Balance credited successfully");
     }
 
-    @GetMapping("/email/{email}")
-    public ResponseEntity<AccountResponse> getAccountByEmail(
-            @PathVariable String email) {
+    @GetMapping("/me")
+    public ResponseEntity<AccountResponse> getMyAccount(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String email = jwt.getClaimAsString("email");
 
         return ResponseEntity.ok(
                 accountService.getAccountByEmail(email)

@@ -3,6 +3,7 @@ package com.banking.transaction_service.service;
 import com.banking.transaction_service.client.AccountServiceClient;
 import com.banking.transaction_service.dto.AccountResponse;
 import com.banking.transaction_service.dto.TransactionResponse;
+import com.banking.transaction_service.dto.TransactionSummaryResponse;
 import com.banking.transaction_service.dto.TransferRequest;
 import com.banking.transaction_service.entity.Transaction;
 import com.banking.transaction_service.enums.TransactionStatus;
@@ -14,9 +15,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -153,16 +156,20 @@ public class TransactionService {
         return mapToResponse(transaction);
     }
 
-    public List<TransactionResponse> getTransactionHistory(String accountNumber){
+    public List<TransactionResponse> getTransactionHistory(
+            String accountNumber,
+            String userEmail
+    ) {
+        validateAccountOwnership(accountNumber, userEmail);
 
-        return transactionRepository.findBySenderAccountNumberOrReceiverAccountNumberOrderByCreatedAtDesc(
+        return transactionRepository
+                .findBySenderAccountNumberOrReceiverAccountNumberOrderByCreatedAtDesc(
                         accountNumber,
                         accountNumber
                 )
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
-
     }
 
     public TransactionResponse verifyOTP(String transactionId, String otp) {
@@ -394,6 +401,86 @@ public class TransactionService {
 
         log.info("SAGA COMPLETE - transaction: {} completed", transactionId);
         log.info("Transaction completed event published for: {}", transactionId);
+    }
+
+    @Transactional
+    public void processPaymentCompleted(Map<String, Object> payload) {
+
+        String paymentId = (String) payload.get("paymentId");
+        String accountNumber = (String) payload.get("accountNumber");
+        BigDecimal amount = new BigDecimal(
+                payload.get("amount").toString()
+        );
+        String razorpayPaymentId =
+                (String) payload.get("razorpayPaymentId");
+
+        // Prevent duplicate deposit records
+        if (transactionRepository
+                .findByReferenceNumber(razorpayPaymentId)
+                .isPresent()) {
+
+            log.info("Deposit already recorded for payment: {}", razorpayPaymentId);
+            return;
+        }
+
+        Transaction deposit = Transaction.builder()
+                .senderAccountNumber("RAZORPAY")
+                .receiverAccountNumber(accountNumber)
+                .amount(amount)
+                .type(TransactionType.DEPOSIT)
+                .status(TransactionStatus.COMPLETED)
+                .description("Money added through Razorpay")
+                .referenceNumber(razorpayPaymentId)
+                .completedAt(LocalDateTime.now())
+                .build();
+
+        transactionRepository.save(deposit);
+
+        log.info(
+                "Deposit transaction recorded. PaymentId: {}, Account: {}, Amount: {}",
+                paymentId,
+                accountNumber,
+                amount
+        );
+    }
+
+    public TransactionSummaryResponse getTransactionSummary(
+            String accountNumber,
+            String userEmail
+    ) {
+        validateAccountOwnership(accountNumber, userEmail);
+
+        BigDecimal totalIncome = transactionRepository.calculateTotalIncome(
+                accountNumber,
+                TransactionStatus.COMPLETED,
+                TransactionType.DEPOSIT,
+                TransactionType.TRANSFER
+        );
+
+        BigDecimal totalExpenses = transactionRepository.calculateTotalExpenses(
+                accountNumber,
+                TransactionStatus.COMPLETED,
+                TransactionType.TRANSFER
+        );
+
+        BigDecimal netBalance = totalIncome.subtract(totalExpenses);
+
+        return new TransactionSummaryResponse(
+                totalIncome,
+                totalExpenses,
+                netBalance
+        );
+    }
+
+    private void validateAccountOwnership(String accountNumber, String userEmail) {
+
+        AccountResponse account = accountServiceClient.getAccount(accountNumber);
+
+        if (!account.email().equalsIgnoreCase(userEmail)) {
+            throw new AccessDeniedException(
+                    "You are not authorized to access this account"
+            );
+        }
     }
 
     private TransactionResponse mapToResponse(Transaction transaction) {

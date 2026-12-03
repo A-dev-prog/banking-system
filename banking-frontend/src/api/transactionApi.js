@@ -23,3 +23,8 @@ export const verifyOTP = (transactionId, otp) => {
     }
   );
 };
+
+export const getTransactionSummary = (accountNumber) =>
+  apiClient.get(
+    `/api/v1/transactions/account/${accountNumber}/summary`
+  );

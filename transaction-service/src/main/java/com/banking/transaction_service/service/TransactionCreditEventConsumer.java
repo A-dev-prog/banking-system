@@ -37,4 +37,24 @@ public class TransactionCreditEventConsumer {
             );
         }
     }
+
+    @KafkaListener(
+            topics = "payment.completed",
+            groupId = "transaction-service-group"
+    )
+    public void consumePaymentCompleted(
+            @Payload Map<String, Object> payload) {
+
+        try {
+            log.info("Received payment.completed event: {}", payload);
+
+            transactionService.processPaymentCompleted(payload);
+
+        } catch (Exception e) {
+            log.error("Error processing payment completed event", e);
+            throw new RuntimeException(
+                    "Payment completed event processing failed", e
+            );
+        }
+    }
 }
