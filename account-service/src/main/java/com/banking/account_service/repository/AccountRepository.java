@@ -22,4 +22,6 @@ public interface AccountRepository extends JpaRepository<Account, String > {
     Optional<Account> findByAccountNumberForUpdate(
             @Param("accountNumber") String accountNumber
     );
+
+    Optional<Account> findByEmail(String email);
 }

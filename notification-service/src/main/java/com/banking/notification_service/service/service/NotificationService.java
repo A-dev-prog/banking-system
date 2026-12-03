@@ -1,11 +1,15 @@
 package com.banking.notification_service.service.service;
 
+import com.banking.notification_service.service.client.AccountClient;
+import com.banking.notification_service.service.entity.UserNotification;
+import com.banking.notification_service.service.repository.UserNotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -14,6 +18,8 @@ import java.util.Map;
 public class NotificationService {
 
     private final EmailNotificationService emailNotificationService;
+    private final UserNotificationRepository userNotificationRepository;
+    private final AccountClient accountClient;
 
     @KafkaListener(topics = "transaction.otp.generated")
     public void consumeOtpGenerated(@Payload Map<String, Object> payload) {
@@ -158,12 +164,53 @@ public class NotificationService {
 
     private void sendAlert(String accountNumber, String subject, String message) {
 
-        emailNotificationService.sendEmail(
-                accountNumber,
-                subject,
-                message
-        );
+        UserNotification notification = new UserNotification();
+        notification.setAccountNumber(accountNumber);
+        notification.setTitle(subject);
+        notification.setMessage(message);
 
-        log.info("Notification email processed for account: {}", accountNumber);
+        userNotificationRepository.save(notification);
+
+        try {
+            emailNotificationService.sendEmail(accountNumber, subject, message);
+        } catch (Exception e) {
+            log.error("Email sending failed, but notification was saved: {}",
+                    e.getMessage());
+        }
+
+        log.info("Notification saved for account: {}", accountNumber);
+    }
+
+    public String getAccountNumberByEmail(String email) {
+
+        return accountClient.getAccountByEmail(email)
+                .accountNumber();
+    }
+
+    public List<UserNotification> getNotifications(String accountNumber) {
+
+        return userNotificationRepository
+                .findByAccountNumberOrderByCreatedAtDesc(accountNumber);
+    }
+
+    public long getUnreadCount(String accountNumber) {
+
+        return userNotificationRepository
+                .countByAccountNumberAndReadFalse(accountNumber);
+    }
+
+    public void markAsRead(String accountNumber, String notificationId) {
+
+        UserNotification notification = userNotificationRepository
+                .findById(notificationId)
+                .orElseThrow(() -> new RuntimeException("Notification not found"));
+
+        if (!notification.getAccountNumber().equals(accountNumber)) {
+            throw new RuntimeException("Notification not found");
+        }
+
+        notification.setRead(true);
+
+        userNotificationRepository.save(notification);
     }
 }

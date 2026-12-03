@@ -1,0 +1,48 @@
+
+export const transactions = [
+  {
+    id: 1,
+    name: "Salary Credit",
+    category: "Income",
+    date: "02 Dec 2026",
+    amount: 45000,
+    type: "credit",
+    status: "Completed",
+  },
+  {
+    id: 2,
+    name: "Amazon Purchase",
+    category: "Shopping",
+    date: "01 Dec 2026",
+    amount: 2499,
+    type: "debit",
+    status: "Completed",
+  },
+  {
+    id: 3,
+    name: "Electricity Bill",
+    category: "Bills",
+    date: "30 Nov 2026",
+    amount: 1850,
+    type: "debit",
+    status: "Completed",
+  },
+  {
+    id: 4,
+    name: "Freelance Payment",
+    category: "Income",
+    date: "28 Nov 2026",
+    amount: 12000,
+    type: "credit",
+    status: "Completed",
+  },
+  {
+    id: 5,
+    name: "Mobile Recharge",
+    category: "Utilities",
+    date: "27 Nov 2026",
+    amount: 599,
+    type: "debit",
+    status: "Pending",
+  },
+];

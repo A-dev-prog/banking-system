@@ -81,4 +81,13 @@ public class AccountController {
         return ResponseEntity.ok("Balance credited successfully");
     }
 
+    @GetMapping("/email/{email}")
+    public ResponseEntity<AccountResponse> getAccountByEmail(
+            @PathVariable String email) {
+
+        return ResponseEntity.ok(
+                accountService.getAccountByEmail(email)
+        );
+    }
+
 }

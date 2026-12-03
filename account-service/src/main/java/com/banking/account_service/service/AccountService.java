@@ -193,6 +193,17 @@ public class AccountService {
         return accountNumber;
     }
 
+    public AccountResponse getAccountByEmail(String email) {
+
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Account not found for email: " + email
+                ));
+
+        return mapToResponse(account);
+    }
+
     private AccountResponse mapToResponse(Account account) {
 
         return new AccountResponse(
