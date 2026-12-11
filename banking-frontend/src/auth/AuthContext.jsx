@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import keycloak from "./keycloak";
 
-const AuthContext = createContext(null);
+import { useEffect, useState } from "react";
+import AuthContext from "./AuthContext";
+import keycloak from "./keycloak";
 
 let initializationPromise;
 
@@ -35,24 +35,34 @@ export function AuthProvider({ children }) {
 
   const login = () => keycloak.login();
 
-  const logout = () =>
-    keycloak.logout({
-      redirectUri: window.location.origin,
-    });
+  const logout = async () => {
+    try {
+      await keycloak.logout({
+        redirectUri: window.location.origin,
+      });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   if (loading) {
-    return <div className="p-8 text-center">Checking authentication...</div>;
+    return (
+      <div className="p-8 text-center">
+        Checking authentication...
+      </div>
+    );
   }
 
   return (
     <AuthContext.Provider
-      value={{ keycloak, authenticated, login, logout }}
+      value={{
+        keycloak,
+        authenticated,
+        login,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

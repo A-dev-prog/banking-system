@@ -11,6 +11,7 @@ import com.banking.transaction_service.enums.TransactionType;
 import com.banking.transaction_service.event.TransactionInitiatedEvent;
 import com.banking.transaction_service.exception.TransactionNotFoundException;
 import com.banking.transaction_service.repository.TransactionRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -55,7 +56,7 @@ public class TransactionService {
      */
 
 
-    public TransactionResponse transfer(TransferRequest request) {
+    public TransactionResponse transfer(TransferRequest request, String userEmail) {
 
         log.info("SAGA START - Transfer: {} -> {} amount: {}",
                 request.senderAccountNumber(),
@@ -73,6 +74,13 @@ public class TransactionService {
         AccountResponse sender = accountServiceClient.getAccount(
                 request.senderAccountNumber()
         );
+        if (sender.email() == null ||
+                !sender.email().equalsIgnoreCase(userEmail)) {
+
+            throw new AccessDeniedException(
+                    "You are not authorized to transfer money from this account"
+            );
+        }
 
         // STEP 3: Validate receiver account exists
         AccountResponse receiver = accountServiceClient.getAccount(
@@ -149,13 +157,32 @@ public class TransactionService {
     }
 
 
-    public TransactionResponse getTransaction(String transactionId){
+    public TransactionResponse getTransaction(
+            String transactionId,
+            String userEmail
+    ) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(()->  new TransactionNotFoundException("Transaction not found"));
+                .orElseThrow(() ->
+                        new TransactionNotFoundException("Transaction not found"));
+
+        boolean isSender = isAccountOwnedByUser(
+                transaction.getSenderAccountNumber(),
+                userEmail
+        );
+
+        boolean isReceiver = isAccountOwnedByUser(
+                transaction.getReceiverAccountNumber(),
+                userEmail
+        );
+
+        if (!isSender && !isReceiver) {
+            throw new AccessDeniedException(
+                    "You are not authorized to access this transaction"
+            );
+        }
 
         return mapToResponse(transaction);
     }
-
     public List<TransactionResponse> getTransactionHistory(
             String accountNumber,
             String userEmail
@@ -470,6 +497,21 @@ public class TransactionService {
                 totalExpenses,
                 netBalance
         );
+    }
+
+    private boolean isAccountOwnedByUser(
+            String accountNumber,
+            String userEmail
+    ) {
+        try {
+            AccountResponse account =
+                    accountServiceClient.getAccount(accountNumber);
+
+            return account.email().equalsIgnoreCase(userEmail);
+
+        } catch (FeignException.NotFound ex) {
+            return false;
+        }
     }
 
     private void validateAccountOwnership(String accountNumber, String userEmail) {

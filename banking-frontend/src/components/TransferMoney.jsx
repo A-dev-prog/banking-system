@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import {
   transferMoney,
@@ -39,7 +40,7 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
     if (
       transactionStatus === "PENDING_VERIFICATION" ||
       ["COMPLETED", "FLAGGED", "FAILED", "REFUNDED", "CANCELLED"].includes(
-        transactionStatus,
+        transactionStatus
       )
     ) {
       return;
@@ -68,15 +69,15 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
           handleCompleted();
         } else if (status === "FLAGGED") {
           setMessage(
-            "Transaction flagged by the fraud detection system. Please contact support.",
+            "Transaction flagged by the fraud detection system. Please contact support."
           );
         } else if (status === "FAILED") {
           setMessage(
-            "Transaction failed. Your transfer could not be completed.",
+            "Transaction failed. Your transfer could not be completed."
           );
         } else if (status === "REFUNDED") {
           setMessage(
-            "Transaction refunded. The deducted amount has been returned to your account.",
+            "Transaction refunded. The deducted amount has been returned to your account."
           );
         } else if (status === "CANCELLED") {
           setMessage("Transaction cancelled.");
@@ -134,7 +135,9 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
       setTransactionStatus(transaction.status);
       setMessage("Transfer initiated. Checking transaction status...");
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to initiate transfer.");
+      setError(
+        err.response?.data?.message || "Unable to initiate transfer."
+      );
     } finally {
       setLoading(false);
     }
@@ -165,24 +168,44 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
         handleCompleted();
       } else if (status === "FLAGGED") {
         setMessage(
-          "Transaction flagged by the fraud detection system. Please contact support.",
+          "Transaction flagged by the fraud detection system. Please contact support."
         );
       } else if (status === "REFUNDED") {
         setMessage(
-          "Transaction refunded. The deducted amount has been returned to your account.",
+          "Transaction refunded. The deducted amount has been returned to your account."
         );
       } else if (status === "FAILED") {
-        setMessage("Transaction failed. Your transfer could not be completed.");
+        setMessage(
+          "Transaction failed. Your transfer could not be completed."
+        );
       } else {
         setMessage(`OTP submitted. Current status: ${status}`);
       }
-
-      if (status === "COMPLETED") {
-        handleCompleted();
-      }
     } catch (err) {
-      setError(err.response?.data?.message || "OTP verification failed.");
-    } finally {
+  const errorMessage =
+    err.response?.data?.message || "OTP verification failed.";
+
+  try {
+    const latestResponse = await getTransaction(transactionId);
+    const latestStatus = latestResponse.data.status;
+
+    setTransactionStatus(latestStatus);
+
+    if (latestStatus === "FLAGGED") {
+      setMessage(
+        "Transaction flagged. Your account may have been blocked and the amount refunded."
+      );
+    } else if (latestStatus === "REFUNDED") {
+      setMessage(
+        "Transaction refunded. The deducted amount has been returned."
+      );
+    } else {
+      setError(errorMessage);
+    }
+  } catch {
+    setError(errorMessage);
+  }
+} finally {
       setLoading(false);
     }
   };
@@ -198,7 +221,9 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
   return (
     <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-[#172B4D]">Transfer Money</h2>
+        <h2 className="text-lg font-bold text-[#172B4D]">
+          Transfer Money
+        </h2>
 
         <button
           type="button"
@@ -270,7 +295,9 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
       {transactionId && (
         <div className="space-y-4">
           <div className="rounded-xl bg-blue-50 p-4">
-            <p className="text-sm font-medium text-blue-700">Transaction ID</p>
+            <p className="text-sm font-medium text-blue-700">
+              Transaction ID
+            </p>
 
             <p className="mt-1 break-all text-sm text-blue-900">
               {transactionId}
@@ -293,7 +320,9 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
                   inputMode="numeric"
                   maxLength={6}
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, ""))
+                  }
                   placeholder="Enter OTP"
                   required
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm tracking-widest outline-none focus:border-blue-500"
@@ -334,7 +363,7 @@ function TransferMoney({ accountNumber, onClose, onTransferSuccess }) {
             transactionStatus === "COMPLETED"
               ? "bg-emerald-50 text-emerald-700"
               : ["FAILED", "FLAGGED", "REFUNDED", "CANCELLED"].includes(
-                    transactionStatus,
+                    transactionStatus
                   )
                 ? "bg-red-50 text-red-700"
                 : "bg-blue-50 text-blue-700"

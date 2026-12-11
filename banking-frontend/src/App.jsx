@@ -1,5 +1,5 @@
 import Dashboard from "./pages/Dashboard";
-import { AuthProvider } from "./auth/AuthContext";
+import { AuthProvider } from "./auth/AuthContext.jsx";
 
 function App() {
   return (

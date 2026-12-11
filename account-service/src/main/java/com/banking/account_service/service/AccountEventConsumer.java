@@ -125,6 +125,23 @@ public class AccountEventConsumer {
                     amount,
                     paymentId
             );
+            AccountCreditCompletedEvent event =
+                    new AccountCreditCompletedEvent(
+                            paymentId,
+                            accountNumber,
+                            amount
+                    );
+
+            kafkaTemplate.send(
+                    "account.credit.completed",
+                    paymentId,
+                    event
+            ).get();
+
+            log.info(
+                    "Payment account credit confirmed: {}",
+                    paymentId
+            );
 
             log.info(
                     "Payment credited successfully. PaymentId: {}",

@@ -1,7 +1,10 @@
 package com.banking.payment_service.service;
 
+import com.banking.payment_service.client.AccountServiceClient;
+import com.banking.payment_service.dto.AccountResponse;
 import com.banking.payment_service.dto.CreatePaymentRequest;
 import com.banking.payment_service.dto.PaymentOrderResponse;
+import com.banking.payment_service.dto.PaymentStatusResponse;
 import com.banking.payment_service.entity.Payment;
 import com.banking.payment_service.enums.PaymentStatus;
 import com.banking.payment_service.repository.PaymentRepository;
@@ -14,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -35,6 +39,7 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final AccountServiceClient accountServiceClient;
 
     private static final String PAYMENT_COMPLETED_TOPIC = "payment.completed";
     private static final String PAYMENT_FAILED_TOPIC = "payment.failed";
@@ -189,8 +194,10 @@ public class PaymentService {
             Payment payment = paymentRepository.findByRazorpayOrderId(orderId)
                     .orElseThrow(() -> new RuntimeException("Payment not found for orderId: " + orderId));
 
-            if (payment.getStatus() == PaymentStatus.FAILED) {
-                log.info("Payment already failed: {}", payment.getId());
+            if (payment.getStatus() == PaymentStatus.FAILED ||
+                    payment.getStatus() == PaymentStatus.COMPLETED) {
+
+                log.info("Payment already processed: {}", payment.getId());
                 return;
             }
 
@@ -218,6 +225,42 @@ public class PaymentService {
         }
     }
 
+    public PaymentStatusResponse getPaymentStatus(
+            String paymentId,
+            String email
+    ) {
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() ->
+                        new RuntimeException("Payment not found: " + paymentId)
+                );
+
+        AccountResponse account = accountServiceClient.getAccount(
+                payment.getAccountNumber()
+        );
+
+        if (account.email() == null ||
+                !account.email().equalsIgnoreCase(email)) {
+
+            throw new AccessDeniedException(
+                    "You are not authorized to access this payment"
+            );
+        }
+
+        return new PaymentStatusResponse(
+                payment.getId(),
+                payment.getAccountNumber(),
+                payment.getAmount(),
+                payment.getCurrency(),
+                payment.getStatus().name(),
+                payment.isAccountCredited(),
+                payment.getRazorpayPaymentId(),
+                payment.getFailureReason(),
+                payment.getCreatedAt(),
+                payment.getUpdatedAt()
+        );
+    }
+
     private Map<String, Object> extractPaymentData(Map<String, Object> payload) {
         Map<String, Object> entity = (Map<String, Object>) payload.get("payload");
 
@@ -226,5 +269,23 @@ public class PaymentService {
        return (Map<String, Object>) paymentWrapper.get("entity");
 
 
+    }
+
+    public void markAccountCredited(String paymentId) {
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() ->
+                        new RuntimeException("Payment not found: " + paymentId)
+                );
+
+        if (payment.isAccountCredited()) {
+            log.info("Account credit already confirmed: {}", paymentId);
+            return;
+        }
+
+        payment.setAccountCredited(true);
+        paymentRepository.save(payment);
+
+        log.info("Account credit confirmed for payment: {}", paymentId);
     }
 }

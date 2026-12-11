@@ -25,17 +25,24 @@ public class TransactionController {
 
     @PostMapping("/transfer")
     public ResponseEntity<TransactionResponse> transfer(
-            @Valid @RequestBody TransferRequest request) {
+            @Valid @RequestBody TransferRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String userEmail = jwt.getClaimAsString("email");
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(transactionService.transfer(request));
-
+                .body(transactionService.transfer(request, userEmail));
     }
     @GetMapping("/{transactionId}")
     public ResponseEntity<TransactionResponse> getTransaction(
-            @PathVariable String transactionId
-    ){
-        return ResponseEntity.ok(transactionService.getTransaction(transactionId));
+            @PathVariable String transactionId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String userEmail = jwt.getClaimAsString("email");
+
+        return ResponseEntity.ok(
+                transactionService.getTransaction(transactionId, userEmail)
+        );
     }
 
     @GetMapping("/account/{accountNumber}")

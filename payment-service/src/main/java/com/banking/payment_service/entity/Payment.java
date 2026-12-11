@@ -38,4 +38,6 @@ public class Payment {
     private LocalDateTime createdAt;
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+    @Column(nullable = false)
+    private boolean accountCredited = false;
 }

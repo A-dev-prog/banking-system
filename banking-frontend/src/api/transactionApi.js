@@ -28,3 +28,7 @@ export const getTransactionSummary = (accountNumber) =>
   apiClient.get(
     `/api/v1/transactions/account/${accountNumber}/summary`
   );
+
+  export const triggerExpiredOTPCheck = (transactionId) => {
+  return verifyOTP(transactionId, "000000");
+};

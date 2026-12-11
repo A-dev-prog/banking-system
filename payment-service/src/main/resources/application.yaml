@@ -3,8 +3,8 @@ spring:
     name: payment-service
   datasource:
     url: jdbc:mysql://localhost:3306/payment_db?createDatabaseIfNotExist=true
-    username: root
-    password: mysql@2003
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -20,11 +20,33 @@ spring:
         jwt:
           issuer-uri: http://localhost:8180/realms/digital-banking-system
 
+      client:
+        registration:
+          payment-service:
+            provider: keycloak
+            client-id: payment-service
+            client-secret: ${PAYMENT_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+
+        provider:
+          keycloak:
+            token-uri: http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token
+
   kafka:
     bootstrap-servers: localhost:9092
+
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+    consumer:
+      group-id: payment-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.banking.payment_service.dto
+        spring.json.value.default.type: com.banking.payment_service.dto.AccountCreditCompletedEvent
+        spring.json.use.type.headers: false
 
 server:
   port: 8083
@@ -46,3 +68,9 @@ logging:
   level:
     org.springframework.kafka: DEBUG
     org.apache.kafka: INFO
+    com.banking.payment_service.client: DEBUG
+    feign: DEBUG
+
+account:
+  service:
+    url: http://localhost:8081

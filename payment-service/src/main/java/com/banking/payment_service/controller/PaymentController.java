@@ -2,6 +2,7 @@ package com.banking.payment_service.controller;
 
 import com.banking.payment_service.dto.CreatePaymentRequest;
 import com.banking.payment_service.dto.PaymentOrderResponse;
+import com.banking.payment_service.dto.PaymentStatusResponse;
 import com.banking.payment_service.repository.PaymentRepository;
 import com.banking.payment_service.service.PaymentService;
 import com.razorpay.RazorpayException;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -40,5 +43,17 @@ public class PaymentController {
         paymentService.handleWebhook(payload, signature);
         return ResponseEntity.ok("Webhook processed");
 
+    }
+
+    @GetMapping("/{paymentId}")
+    public ResponseEntity<PaymentStatusResponse> getPaymentStatus(
+            @PathVariable String paymentId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String userEmail = jwt.getClaimAsString("email");
+
+        return ResponseEntity.ok(
+                paymentService.getPaymentStatus(paymentId, userEmail)
+        );
     }
 }

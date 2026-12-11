@@ -1,17 +1,30 @@
 
 import { useState } from "react";
-import { Bell, Search, ChevronDown, Check } from "lucide-react";
+import {
+  Bell,
+  Search,
+  ChevronDown,
+  Check,
+  LogOut,
+} from "lucide-react";
+
 import {
   getNotifications,
   getUnreadCount,
   markNotificationAsRead,
 } from "../api/notificationApi";
 
+import { useAuth } from "../auth/useAuth";
+
 function Header() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+
+  const { logout } = useAuth();
 
   const handleBellClick = async () => {
     const isOpening = !showNotifications;
@@ -75,6 +88,7 @@ function Header() {
           />
         </div>
 
+        {/* Notifications */}
         <div className="relative">
           <button
             onClick={handleBellClick}
@@ -122,19 +136,25 @@ function Header() {
                           <p className="text-sm font-semibold text-[#172B4D]">
                             {notification.title}
                           </p>
+
                           <p className="mt-1 text-sm text-slate-600">
                             {notification.message}
                           </p>
+
                           <p className="mt-2 text-xs text-slate-400">
                             {notification.createdAt
-                              ? new Date(notification.createdAt).toLocaleString()
+                              ? new Date(
+                                  notification.createdAt
+                                ).toLocaleString()
                               : ""}
                           </p>
                         </div>
 
                         {!notification.read && (
                           <button
-                            onClick={() => handleMarkAsRead(notification.id)}
+                            onClick={() =>
+                              handleMarkAsRead(notification.id)
+                            }
                             title="Mark as read"
                             className="rounded-lg p-1 text-blue-600 hover:bg-blue-100"
                           >
@@ -150,18 +170,40 @@ function Header() {
           )}
         </div>
 
-        <button className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
-            AT
-          </div>
-          <div className="hidden text-left sm:block">
-            <p className="text-sm font-semibold text-[#172B4D]">
-              Account Holder
-            </p>
-            <p className="text-xs text-slate-500">Customer</p>
-          </div>
-          <ChevronDown size={16} className="text-slate-400" />
-        </button>
+        {/* Profile and Logout */}
+        <div className="relative">
+          <button
+            onClick={() =>
+              setShowProfileMenu((previous) => !previous)
+            }
+            className="flex items-center gap-2"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+              AT
+            </div>
+
+            <div className="hidden text-left sm:block">
+              <p className="text-sm font-semibold text-[#172B4D]">
+                Account Holder
+              </p>
+              <p className="text-xs text-slate-500">Customer</p>
+            </div>
+
+            <ChevronDown size={16} className="text-slate-400" />
+          </button>
+
+          {showProfileMenu && (
+            <div className="absolute right-0 z-50 mt-3 w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+              <button
+                onClick={logout}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+              >
+                <LogOut size={17} />
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

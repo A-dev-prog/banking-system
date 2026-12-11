@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
@@ -23,7 +24,26 @@ public class AccountController {
     private final AccountService accountService;
 
     @PostMapping
-    public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody CreateAccountRequest request){
+    public ResponseEntity<AccountResponse> createAccount(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateAccountRequest request
+    ) {
+
+        String authenticatedEmail = jwt.getClaimAsString("email");
+
+        if (authenticatedEmail == null || authenticatedEmail.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated email not found"
+            );
+        }
+
+        if (!authenticatedEmail.equalsIgnoreCase(request.email())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only create an account using your registered email"
+            );
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(accountService.createAccount(request));
