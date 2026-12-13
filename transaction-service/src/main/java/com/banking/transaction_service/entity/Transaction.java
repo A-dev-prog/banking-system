@@ -44,8 +44,8 @@ public class Transaction {
     private TransactionStatus status;
     private String description;
     private String failureReason;
+    @Column(unique = true)
     private String referenceNumber;
-    @CreationTimestamp
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;
 

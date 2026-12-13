@@ -14,6 +14,7 @@ import com.banking.transaction_service.repository.TransactionRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,6 +37,7 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final AccountServiceClient accountServiceClient;
+    private final DepositPersistenceService depositPersistenceService;
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final RedisTemplate<String, String> redisTemplate;
@@ -461,7 +463,20 @@ public class TransactionService {
                 .completedAt(LocalDateTime.now())
                 .build();
 
-        transactionRepository.save(deposit);
+        try {
+            depositPersistenceService.saveDeposit(deposit);
+        } catch (DataIntegrityViolationException e) {
+
+            if (depositPersistenceService.depositExists(razorpayPaymentId)) {
+                log.info(
+                        "Duplicate deposit event ignored for Razorpay payment: {}",
+                        razorpayPaymentId
+                );
+                return;
+            }
+
+            throw e;
+        }
 
         log.info(
                 "Deposit transaction recorded. PaymentId: {}, Account: {}, Amount: {}",
