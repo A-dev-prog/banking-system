@@ -1,10 +1,7 @@
 package com.banking.payment_service.service;
 
 import com.banking.payment_service.client.AccountServiceClient;
-import com.banking.payment_service.dto.AccountResponse;
-import com.banking.payment_service.dto.CreatePaymentRequest;
-import com.banking.payment_service.dto.PaymentOrderResponse;
-import com.banking.payment_service.dto.PaymentStatusResponse;
+import com.banking.payment_service.dto.*;
 import com.banking.payment_service.entity.Payment;
 import com.banking.payment_service.enums.PaymentStatus;
 import com.banking.payment_service.repository.PaymentRepository;
@@ -22,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -287,5 +285,39 @@ public class PaymentService {
         paymentRepository.save(payment);
 
         log.info("Account credit confirmed for payment: {}", paymentId);
+    }
+
+    public List<PaymentHistoryResponse> getPaymentHistory(
+            String accountNumber,
+            String email
+    ) {
+
+        AccountResponse account = accountServiceClient.getAccount(
+                accountNumber
+        );
+
+        if (account.email() == null ||
+                !account.email().equalsIgnoreCase(email)) {
+
+            throw new AccessDeniedException(
+                    "You are not authorized to access this account's payments"
+            );
+        }
+
+        return paymentRepository
+                .findByAccountNumberOrderByCreatedAtDesc(accountNumber)
+                .stream()
+                .map(payment -> new PaymentHistoryResponse(
+                        payment.getId(),
+                        payment.getAmount(),
+                        payment.getCurrency(),
+                        payment.getStatus().name(),
+                        payment.getDescription(),
+                        payment.getRazorpayPaymentId(),
+                        payment.getFailureReason(),
+                        payment.isAccountCredited(),
+                        payment.getCreatedAt()
+                ))
+                .toList();
     }
 }

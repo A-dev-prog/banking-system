@@ -29,6 +29,10 @@ public class Transaction {
         if (id == null) {
             id = java.util.UUID.randomUUID().toString();
         }
+
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
     @Column(nullable = false)
     private String senderAccountNumber;

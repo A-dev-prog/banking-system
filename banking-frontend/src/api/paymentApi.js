@@ -11,3 +11,9 @@ export const createPaymentOrder = (paymentData) => {
 export const getPaymentStatus = (paymentId) => {
   return apiClient.get(`/api/v1/payments/${paymentId}`);
 };
+
+export const getPaymentHistory = (accountNumber) => {
+  return apiClient.get(
+    `/api/v1/payments/account/${accountNumber}`
+  );
+};

@@ -1,6 +1,7 @@
 package com.banking.payment_service.controller;
 
 import com.banking.payment_service.dto.CreatePaymentRequest;
+import com.banking.payment_service.dto.PaymentHistoryResponse;
 import com.banking.payment_service.dto.PaymentOrderResponse;
 import com.banking.payment_service.dto.PaymentStatusResponse;
 import com.banking.payment_service.repository.PaymentRepository;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -54,6 +56,18 @@ public class PaymentController {
 
         return ResponseEntity.ok(
                 paymentService.getPaymentStatus(paymentId, userEmail)
+        );
+    }
+
+    @GetMapping("/account/{accountNumber}")
+    public ResponseEntity<List<PaymentHistoryResponse>> getPaymentHistory(
+            @PathVariable String accountNumber,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String userEmail = jwt.getClaimAsString("email");
+
+        return ResponseEntity.ok(
+                paymentService.getPaymentHistory(accountNumber, userEmail)
         );
     }
 }
