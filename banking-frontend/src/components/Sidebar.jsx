@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   Wallet,
@@ -19,10 +18,9 @@ const menuItems = [
   { name: "Payments", icon: CreditCard },
 ];
 
-function Sidebar({ activePage = "Dashboard", onNavigate }) {
+function Sidebar({ activePage = "Dashboard", onNavigate, onLogout }) {
   return (
     <aside className="hidden min-h-screen w-64 shrink-0 flex-col bg-[#172B4D] px-5 py-7 text-white md:flex">
-
       {/* Logo */}
       <div className="mb-12 flex items-center gap-3 px-2">
         <div className="rounded-xl bg-blue-500 p-2.5">
@@ -66,22 +64,38 @@ function Sidebar({ activePage = "Dashboard", onNavigate }) {
 
       {/* Bottom Menu */}
       <div className="space-y-2 border-t border-white/10 pt-5">
-        <button className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+        <button
+          onClick={() => onNavigate?.("Settings")}
+          className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+            activePage === "Settings"
+              ? "bg-blue-600 text-white shadow-lg"
+              : "text-slate-300 hover:bg-white/10 hover:text-white"
+          }`}
+        >
           <Settings size={19} />
           Settings
         </button>
 
-        <button className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+        <button
+          onClick={() => onNavigate?.("Help & Support")}
+          className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+            activePage === "Help & Support"
+              ? "bg-blue-600 text-white shadow-lg"
+              : "text-slate-300 hover:bg-white/10 hover:text-white"
+          }`}
+        >
           <HelpCircle size={19} />
           Help & Support
         </button>
 
-        <button className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-300 hover:bg-white/10">
+        <button
+          onClick={onLogout}
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-300 hover:bg-white/10"
+        >
           <LogOut size={19} />
           Logout
         </button>
       </div>
-
     </aside>
   );
 }
