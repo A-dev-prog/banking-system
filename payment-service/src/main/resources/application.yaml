@@ -3,8 +3,8 @@ spring:
     name: payment-service
   datasource:
     url: jdbc:mysql://localhost:3306/payment_db?createDatabaseIfNotExist=true
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${LOCAL_DB_USERNAME}
+    password: ${LOCAL_DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -18,7 +18,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/digital-banking-system
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/digital-banking-system}
 
       client:
         registration:
@@ -30,7 +30,7 @@ spring:
 
         provider:
           keycloak:
-            token-uri: http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token}
 
   kafka:
     bootstrap-servers: localhost:9092

@@ -1,0 +1,106 @@
+services:
+  account-service:
+    image: banking-account-service:latest
+    container_name: banking-account-service
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  fraud-detection-service:
+    image: banking-fraud-service:latest
+    container_name: banking-fraud-service
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  transaction-service:
+    image: banking-transaction-service:latest
+    container_name: banking-transaction-service
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  payment-service:
+    image: banking-payment-service:latest
+    container_name: banking-payment-service
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  notification-service:
+    image: banking-notification-service:latest
+    container_name: banking-notification-service
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  api-gateway:
+    image: banking-api-gateway:latest
+    container_name: banking-api-gateway
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+      TRANSACTION_SERVICE_URL: http://transaction-service:8084
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    ports:
+      - "8080:8080"
+    depends_on:
+      - account-service
+      - fraud-detection-service
+      - transaction-service
+      - payment-service
+      - notification-service
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+  frontend:
+    build:
+      context: ./banking-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8180}
+    image: banking-frontend:prod
+    container_name: banking-frontend-prod
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    networks:
+      - banking-network
+
+networks:
+  banking-network:
+    external: true
+    name: banking-system_banking-network

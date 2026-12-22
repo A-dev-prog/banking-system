@@ -12,8 +12,8 @@ spring:
   # MySQL database configuration
   datasource:
     url: jdbc:mysql://localhost:3306/transaction_db?createDatabaseIfNotExist=true
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${LOCAL_DB_USERNAME}
+    password: ${LOCAL_DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   # JPA / Hibernate configuration
@@ -28,7 +28,7 @@ spring:
 
   # Keycloak client credentials configuration
   keycloak:
-    token-uri: http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token
+    token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/digital-banking-system/protocol/openid-connect/token}
     client-id: transaction-service
     client-secret: ${TRANSACTION_CLIENT_SECRET}
 
@@ -51,7 +51,7 @@ spring:
       # 2. OAuth2 Resource Server: validates incoming customer JWTs
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/digital-banking-system
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/digital-banking-system}
 
   # Kafka configuration
   kafka:

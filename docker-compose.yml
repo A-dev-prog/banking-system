@@ -45,10 +45,13 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_APPEND: "-Djava.net.preferIPv4Stack=true"
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:-http://localhost:8180}
     ports:
       - "8180:8080"
     volumes:
       - keycloak_data:/opt/keycloak/data
+      - ./keycloak/themes:/opt/keycloak/themes:ro
     networks:
       - banking-network
     restart: unless-stopped

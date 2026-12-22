@@ -1,0 +1,91 @@
+
+/* DigitalBank - Login Theme */
+
+:root {
+  --db-primary: #172B4D;
+  --db-accent: #4169E1;
+  --db-background: #F5F7FB;
+  --db-text: #243247;
+  --db-muted: #718096;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+.login-pf body {
+  background: var(--db-background);
+  color: var(--db-text);
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.login-pf-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.login-pf-page .card-pf {
+  width: 440px !important;
+  max-width: calc(100vw - 40px) !important;
+  margin: 20px auto !important;
+  padding: 36px !important;
+  float: none !important;
+  border: none !important;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(23, 43, 77, 0.08);
+}
+
+#kc-page-title {
+  color: var(--db-primary);
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #D9E1EF;
+  border-radius: 8px;
+}
+
+input:focus {
+  border-color: var(--db-accent);
+  box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.12);
+  outline: none;
+}
+
+.pf-c-button,
+input[type="submit"] {
+  width: 100%;
+  min-height: 46px;
+  background: var(--db-accent) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 600;
+}
+
+.pf-c-button:hover,
+input[type="submit"]:hover {
+  background: var(--db-primary) !important;
+}
+
+a {
+  color: var(--db-accent);
+}
+
+@media (max-width: 480px) {
+  .login-pf-page .card-pf {
+    padding: 24px;
+  }
+}
