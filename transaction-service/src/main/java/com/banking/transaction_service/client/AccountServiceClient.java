@@ -16,20 +16,20 @@ import java.math.BigDecimal;
 )
 public interface AccountServiceClient {
 
-    @PutMapping("/api/v1/accounts/{accountNumber}/deduct")
+    @PutMapping("/api/v1/accounts/internal/{accountNumber}/deduct")
     String deductBalance(
-            @PathVariable String accountNumber,
+            @PathVariable("accountNumber") String accountNumber,
             @RequestParam("amount") BigDecimal amount
     );
 
-    @PutMapping("/api/v1/accounts/{accountNumber}/credit")
+    @PutMapping("/api/v1/accounts/internal/{accountNumber}/credit")
     void creditBalance(
             @PathVariable("accountNumber") String accountNumber,
             @RequestParam("amount") BigDecimal amount,
             @RequestParam("transactionId") String transactionId
     );
 
-    @GetMapping("/api/v1/accounts/{accountNumber}")
+    @GetMapping("/api/v1/accounts/internal/{accountNumber}")
     AccountResponse getAccount(
             @PathVariable("accountNumber") String accountNumber
     );

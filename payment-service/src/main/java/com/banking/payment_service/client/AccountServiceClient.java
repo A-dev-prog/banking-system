@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
         configuration = OAuth2FeignConfig.class
 )
 public interface AccountServiceClient {
-    @GetMapping("/api/v1/accounts/{accountNumber}")
+    @GetMapping("/api/v1/accounts/internal/{accountNumber}")
     AccountResponse getAccount(
             @PathVariable("accountNumber") String accountNumber
     );

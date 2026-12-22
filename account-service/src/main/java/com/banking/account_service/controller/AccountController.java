@@ -50,57 +50,29 @@ public class AccountController {
     }
 
     @GetMapping("/{accountNumber}")
-    public ResponseEntity<AccountResponse> getAccount(@PathVariable String accountNumber){
+    public ResponseEntity<AccountResponse> getAccount(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String accountNumber) {
 
-        return ResponseEntity.ok(accountService.getAccount(accountNumber));
+        String email = getAuthenticatedEmail(jwt);
+
+        return ResponseEntity.ok(
+                accountService.getAccountForOwner(accountNumber, email)
+        );
     }
 
     @GetMapping("/{accountNumber}/balance")
-    public ResponseEntity<BigDecimal> getBalance(@PathVariable String accountNumber){
+    public ResponseEntity<BigDecimal> getBalance(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String accountNumber) {
 
-        return ResponseEntity.ok(accountService.getBalance(accountNumber));
-    }
+        String email = getAuthenticatedEmail(jwt);
 
-    @PutMapping("/{accountNumber}/block")
-    public ResponseEntity<String > blockAccount(@PathVariable String accountNumber){
-
-        accountService.blockAccount(accountNumber);
-        return ResponseEntity.ok("Account blocked Successfully");
-    }
-
-    /*
-    SAGA step1: Deduct balance
-    called by Transaction service when transfer is initiated
-     */
-    @PutMapping("/{accountNumber}/deduct")
-    public ResponseEntity<String> deductBalance(@PathVariable String accountNumber,
-                                                @RequestParam BigDecimal amount){
-
-        accountService.deductBalance(accountNumber, amount);
-        return ResponseEntity.ok("Balance deducted Successfully");
-
-    }
-
-    /*
-    SAGA step4: Compensating transaction endpoint
-    called by Transaction service in 2 scenarios
-      1. Fraud detection -> refund sender (undo step 1)
-      2. Transaction completed -> Credit receiver
-     */
-    @PutMapping("/{accountNumber}/credit")
-    public ResponseEntity<String> creditBalance(
-            @PathVariable String accountNumber,
-            @RequestParam BigDecimal amount,
-            @RequestParam String transactionId) {
-
-        accountService.creditBalance(
-                accountNumber,
-                amount,
-                transactionId
+        return ResponseEntity.ok(
+                accountService.getBalanceForOwner(accountNumber, email)
         );
-
-        return ResponseEntity.ok("Balance credited successfully");
     }
+
 
     @GetMapping("/me")
     public ResponseEntity<AccountResponse> getMyAccount(
@@ -111,6 +83,89 @@ public class AccountController {
         return ResponseEntity.ok(
                 accountService.getAccountByEmail(email)
         );
+    }
+    private String getAuthenticatedEmail(Jwt jwt) {
+
+        String email = jwt.getClaimAsString("email");
+
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated email not found"
+            );
+        }
+
+        return email;
+    }
+
+    /*
+     * Internal endpoint: account details for trusted services.
+     * Allowed clients: transaction-service, payment-service.
+     */
+    @GetMapping("/internal/{accountNumber}")
+    public ResponseEntity<AccountResponse> getAccountInternal(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String accountNumber) {
+
+        requireServiceClient(jwt, "transaction-service", "payment-service");
+
+        return ResponseEntity.ok(
+                accountService.getAccount(accountNumber)
+        );
+    }
+
+    /*
+     * Internal SAGA step 1: deduct sender balance.
+     * Allowed client: transaction-service.
+     */
+    @PutMapping("/internal/{accountNumber}/deduct")
+    public ResponseEntity<String> deductBalanceInternal(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String accountNumber,
+            @RequestParam BigDecimal amount) {
+
+        requireServiceClient(jwt, "transaction-service");
+
+        accountService.deductBalance(accountNumber, amount);
+
+        return ResponseEntity.ok("Balance deducted successfully");
+    }
+
+    /*
+     * Internal SAGA step 4: credit receiver or compensate sender.
+     * Allowed client: transaction-service.
+     */
+    @PutMapping("/internal/{accountNumber}/credit")
+    public ResponseEntity<String> creditBalanceInternal(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String accountNumber,
+            @RequestParam BigDecimal amount,
+            @RequestParam String transactionId) {
+
+        requireServiceClient(jwt, "transaction-service");
+
+        accountService.creditBalance(
+                accountNumber,
+                amount,
+                transactionId
+        );
+
+        return ResponseEntity.ok("Balance credited successfully");
+    }
+
+    private void requireServiceClient(Jwt jwt, String... allowedClients) {
+
+        String clientId = jwt.getClaimAsString("azp");
+
+        if (clientId == null ||
+                java.util.Arrays.stream(allowedClients)
+                        .noneMatch(clientId::equals)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Service is not authorized to access this endpoint"
+            );
+        }
     }
 
 }

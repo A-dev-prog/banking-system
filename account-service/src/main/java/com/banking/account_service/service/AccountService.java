@@ -81,6 +81,46 @@ public class AccountService {
         return mapToResponse(account);
     }
 
+    public AccountResponse getAccountForOwner(
+            String accountNumber,
+            String authenticatedEmail) {
+
+        Account account = accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Account not found"
+                ));
+
+        if (!account.getEmail().equalsIgnoreCase(authenticatedEmail)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to access this account"
+            );
+        }
+
+        return mapToResponse(account);
+    }
+
+    public BigDecimal getBalanceForOwner(
+            String accountNumber,
+            String authenticatedEmail) {
+
+        Account account = accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Account not found"
+                ));
+
+        if (!account.getEmail().equalsIgnoreCase(authenticatedEmail)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to access this account"
+            );
+        }
+
+        return account.getBalance();
+    }
+
 
     public BigDecimal getBalance(String accountNumber) {
         Account account = accountRepository.findByAccountNumber(accountNumber)
