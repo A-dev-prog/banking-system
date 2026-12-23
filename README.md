@@ -7,8 +7,15 @@ A microservices-based digital banking application built with **Java, Spring Boot
 The application is divided into independently running Spring Boot microservices.
 
 ```mermaid
+
 flowchart TD
-    Client[Client / API Consumer] --> Gateway[API Gateway]
+    User[User] --> Frontend[React Frontend]
+    Client[External API Consumer] --> Gateway[API Gateway]
+
+    Frontend --> Gateway
+    Frontend -. Authentication .-> Keycloak[Keycloak]
+
+    Gateway -. JWT Validation .-> Keycloak
 
     Gateway --> Account[Account Service]
     Gateway --> Transaction[Transaction Service]
@@ -25,12 +32,15 @@ flowchart TD
     Fraud <--> Kafka
     Notification[Notification Service] <--> Kafka
 
-    Account --> MySQL[(MySQL)]
-    Transaction --> MySQL
-    Payment --> MySQL
+    Account --> AccountDB[(Account Database)]
+    Transaction --> TransactionDB[(Transaction Database)]
+    Payment --> PaymentDB[(Payment Database)]
+    Notification --> NotificationDB[(Notification Database)]
 
-    Fraud --> Redis[(Redis)]
+    Gateway --> Redis[(Redis)]
+    Fraud --> Redis
     Transaction --> Redis
+
 ```
 
 ## Microservices
@@ -81,76 +91,132 @@ flowchart TD
 ```text
 banking-system/
 │
-├── account-service/
-├── api-gateway/
-├── fraud-detection-service/
-├── notification-service/
-├── payment-service/
-├── transaction-service/
+├── .github/                    # Development tool configuration
 │
-├── docker-compose.yml
-├── .env.example
+├── account-service/            # Account management and balance operations
+├── api-gateway/                # Central API gateway and request routing
+├── fraud-detection-service/    # Transaction fraud detection
+├── notification-service/       # Email notifications
+├── payment-service/            # Razorpay payment integration
+├── transaction-service/        # Money transfer orchestration
+│
+├── banking-frontend/           # React banking dashboard
+├── keycloak/                   # Keycloak configuration and custom theme
+│
+├── docker-compose.yml          # Local infrastructure configuration
+├── docker-compose.prod.yml     # Application deployment configuration
+├── banking-schema.sql          # Database schema reference
+│
+├── .env.example                # Environment variable template
 ├── .gitignore
 └── README.md
 ```
 
 Each service is maintained as an independent Spring Boot application with its own Maven configuration.
 
+
 ## Getting Started
 
 ### Prerequisites
 
-Install the following before running the project:
+Install the following:
 
-- Java 21
-- Docker Desktop
 - Git
-- Postman
-- Maven (or use the Maven Wrapper included in each service)
+- Docker Desktop (with the Linux container engine enabled)
+- MySQL 8
+- Postman (optional, for API testing)
 
 ### 1. Clone the repository
 
-```bash
+```powershell
 git clone https://github.com/A-dev-prog/banking-system.git
 cd banking-system
 ```
 
 ### 2. Configure environment variables
 
-Create your local environment file from the example:
+Create your local environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Update `.env` with your own local configuration and credentials.
+Update `.env` with your configuration:
 
-**Important:** Never commit your `.env` file or expose API keys, passwords, database credentials, or other secrets.
+- MySQL connection URLs, username, and password.
+- Keycloak administrator credentials and URLs.
+- Razorpay API keys and webhook secret.
+- OAuth2 client secrets for internal service communication.
+- SMTP credentials for email notifications.
 
-### 3. Start infrastructure
+**Database configuration:** MySQL is external to the Docker Compose files. Create the required databases before starting the application. Configure the database URLs to use a hostname and port reachable from Docker containers (for example, `host.docker.internal` when MySQL runs on the Windows host).
 
-From the project root, run:
+**Security:** Never commit `.env` or expose API keys, passwords, database credentials, or other secrets.
 
-```bash
+### 3. Start infrastructure services
+
+Run from the project root:
+
+```powershell
 docker compose up -d
 ```
 
-This starts the infrastructure services configured in `docker-compose.yml`.
+This starts:
 
-### 4. Run the microservices
+- Apache Kafka and Zookeeper
+- Redis
+- Keycloak
 
-Open a separate terminal for each service.
+MySQL must be running separately.
 
-For example, to run Account Service:
+### 4. Build backend Docker images
+
+Build the six backend service images from the project root:
 
 ```powershell
-cd account-service
-.\mvnw spring-boot:run
+docker build -t banking-account-service:latest ./account-service
+docker build -t banking-fraud-service:latest ./fraud-detection-service
+docker build -t banking-transaction-service:latest ./transaction-service
+docker build -t banking-payment-service:latest ./payment-service
+docker build -t banking-notification-service:latest ./notification-service
+docker build -t banking-api-gateway:latest ./api-gateway
 ```
 
-Repeat for the other services using their respective directories.
+### 5. Start the application
 
-Ensure the required environment variables and infrastructure services are configured before starting the applications.
+Once infrastructure, MySQL, environment variables, and backend images are ready, run:
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+This starts the backend microservices and builds and starts the React frontend.
+
+### 6. Access the application
+
+| Component | URL |
+|---|---|
+| React Frontend | http://localhost:3000 |
+| API Gateway | http://localhost:8080 |
+| Keycloak | http://localhost:8180 |
+
+Configure the required Keycloak realm, frontend client, and service clients before using authenticated application features.
+
+### 7. Verify running containers
+
+```powershell
+docker compose ps
+docker compose -f docker-compose.prod.yml ps
+```
+
+To view application logs:
+
+```powershell
+docker compose -f docker-compose.prod.yml logs -f
+```
+
+**Note:** The production Compose configuration uses prebuilt backend images and an external MySQL database. The infrastructure and application Compose files are started separately.
+
 
 ## Example Workflows
 
@@ -186,11 +252,11 @@ Ensure the required environment variables and infrastructure services are config
 
 ## Future Improvements
 
-- React frontend with a responsive banking dashboard.
-- Cloud deployment.
-- CI/CD pipeline.
-- Centralized logging and monitoring.
-- Additional automated integration tests.
+- Cloud deployment with managed infrastructure.
+- CI/CD pipeline for automated testing and deployment.
+- Centralized logging, monitoring, and distributed tracing.
+- Expanded automated integration and end-to-end test coverage.
+- Improved observability and operational health dashboards.
 
 ## Author
 
